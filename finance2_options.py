@@ -11,7 +11,7 @@ import exchange_calendars as xc
 
 ET = ZoneInfo('America/New_York')
 
-TICKERS = ["INTC", "QQQ", "SPY", "ANT", "AMD", "SPCX", "VIX", "TSLA"]
+TICKERS = ["INTC", "QQQ", "SPY", "ANT", "AMD", "SPCX", "VIX", "TSLA", "NVDA", "MU", "MSFT", "AAPL", "GOOG"]
 YAHOO_SYMBOLS = {"VIX": "^VIX"}
 PAUSE = 0.85          # 相邻请求间隔（秒）
 RETRIES = 2           # 单次失败后额外尝试次数
