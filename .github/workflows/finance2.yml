@@ -1,0 +1,68 @@
+name: Finance2 options
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = 只读验证，update = 盘后更新"
+        required: true
+        type: choice
+        default: check
+        options: [check, update]
+  schedule:
+    - cron: '15 17 * * 1-5'
+      timezone: 'America/New_York'
+
+concurrency:
+  group: finance2-after-close
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.FINANCE2_ACTIVE == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check setup
+        env:
+          PROVIDER: ${{ vars.FINANCE2_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.FINANCE2_SA }}
+          DB_ID: ${{ secrets.FINANCE2_DB_ID }}
+        run: |
+          echo "Repository ID is $GITHUB_REPOSITORY_ID"
+          echo "Repository owner ID is $GITHUB_REPOSITORY_OWNER_ID"
+          if [[ -z "$PROVIDER" || -z "$SERVICE_ACCOUNT" || -z "$DB_ID" ]]; then
+            echo "配置未完成，请按 CLOUD.md 设置变量和文件夹 ID。"
+            exit 1
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install packages
+        run: python -m pip install -q -r requirements.txt
+      - name: Get short-lived Drive access
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.FINANCE2_PROVIDER }}
+          service_account: ${{ vars.FINANCE2_SA }}
+          token_format: access_token
+          access_token_scopes: 'https://www.googleapis.com/auth/drive'
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Check or update yearly databases
+        env:
+          MODE: ${{ github.event_name == 'schedule' && 'update' || inputs.mode }}
+          DRIVE_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          FINANCE2_DB_ID: ${{ secrets.FINANCE2_DB_ID }}
+        run: python -u cloud.py
+
