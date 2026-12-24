@@ -1,0 +1,5 @@
+yfinance==1.9.0
+exchange-calendars==4.13.4
+pandas==2.2.3
+tzdata>=2025.2
+requests>=2.32.4,<3
