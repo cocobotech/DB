@@ -31,12 +31,10 @@ jobs:
     steps:
       - name: Check setup
         env:
-          PROVIDER: ${{ vars.FINANCE2_PROVIDER }}
-          SERVICE_ACCOUNT: ${{ vars.FINANCE2_SA }}
+          PROVIDER: ${{ secrets.FINANCE2_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.FINANCE2_SA }}
           DB_ID: ${{ secrets.FINANCE2_DB_ID }}
         run: |
-          echo "Repository ID is $GITHUB_REPOSITORY_ID"
-          echo "Repository owner ID is $GITHUB_REPOSITORY_OWNER_ID"
           if [[ -z "$PROVIDER" || -z "$SERVICE_ACCOUNT" || -z "$DB_ID" ]]; then
             echo "配置未完成，请按 CLOUD.md 设置变量和文件夹 ID。"
             exit 1
@@ -53,8 +51,8 @@ jobs:
         id: google
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
-          workload_identity_provider: ${{ vars.FINANCE2_PROVIDER }}
-          service_account: ${{ vars.FINANCE2_SA }}
+          workload_identity_provider: ${{ secrets.FINANCE2_PROVIDER }}
+          service_account: ${{ secrets.FINANCE2_SA }}
           token_format: access_token
           access_token_scopes: 'https://www.googleapis.com/auth/drive'
           create_credentials_file: false
